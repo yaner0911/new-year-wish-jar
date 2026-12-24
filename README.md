@@ -2,6 +2,15 @@
 
 手机优先的元旦留言 H5。发起人创建一只新年愿望罐，把独立链接或邀请海报发给朋友；朋友无需登录，每人投一条祝福。到发起人设定的时间后统一打开。
 
+## 当前线上地址
+
+- 网站：https://yaner0911.github.io/new-year-wish-jar/
+- 云端投递接口：https://wish-jar-api.sedate-toothpaste.workers.dev
+- 私有留言仓库：`yaner0911/new-year-wish-jar-data`
+- 公开源码仓库：`yaner0911/new-year-wish-jar`
+
+Cloudflare 临时账号需要在 60 分钟内通过部署时输出的认领链接登录并确认，之后同一个 Worker 会保留在正式账号下。
+
 ## 本地运行
 
 ```bash
