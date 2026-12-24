@@ -1,0 +1,292 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="2027 新年愿望罐：把一句祝福投进玻璃罐，等到新年一起打开。" />
+    <meta name="theme-color" content="#07152f" />
+    <title>岁岁罐 · 2027 新年愿望罐</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <canvas id="snowCanvas" aria-hidden="true"></canvas>
+    <div class="grain" aria-hidden="true"></div>
+
+    <header class="site-header">
+      <a class="brand" href="/" aria-label="岁岁罐首页">
+        <span class="brand-seal" aria-hidden="true">岁</span>
+        <span class="brand-copy">
+          <strong>岁岁罐</strong>
+          <small>NEW YEAR WISH JAR</small>
+        </span>
+      </a>
+      <nav class="header-nav" aria-label="主导航">
+        <a href="#how">它怎么玩</a>
+        <button type="button" id="headerCreateBtn">做一只新年愿望罐</button>
+      </nav>
+      <span class="header-year">2027 · 元旦限定</span>
+    </header>
+
+    <main>
+      <!-- 首页 -->
+      <section class="view landing-view" id="landingView">
+        <div class="hero landing-hero">
+          <div class="hero-copy">
+            <p class="eyebrow reveal"><i></i>2027 · A JAR OF NEW YEAR WISHES</p>
+            <h1 class="reveal reveal-delay-1">
+              把一句祝福，<br />
+              <em>投进</em>新年愿望罐。
+            </h1>
+            <p class="hero-lead reveal reveal-delay-2">
+              发给想祝福的人，每人留下一句话。<br />
+              零点之前，所有心意都被好好封存。
+            </p>
+            <div class="hero-actions reveal reveal-delay-3">
+              <button class="btn btn-gold" id="createJarBtn" type="button">
+                <span>做一只我的新年愿望罐</span>
+                <i aria-hidden="true">→</i>
+              </button>
+              <button class="text-btn" id="demoJarBtn" type="button">
+                先看看示例
+                <span aria-hidden="true">↗</span>
+              </button>
+            </div>
+            <div class="hero-notes reveal reveal-delay-4">
+              <div><strong>不限字数</strong><span>把想说的话写完整</span></div>
+              <div><strong>一人一条</strong><span>不需要登录微信</span></div>
+              <div><strong>到点拆开</strong><span>惊喜一起出现</span></div>
+            </div>
+          </div>
+
+          <div class="jar-stage landing-stage reveal reveal-delay-2" aria-label="装满新年祝福签的玻璃新年愿望罐">
+            <div class="stage-firework firework-a" aria-hidden="true">
+              <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+            </div>
+            <div class="stage-firework firework-b" aria-hidden="true">
+              <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+            </div>
+            <div class="jar-art" data-decorative-jar></div>
+            <div class="wish-chip chip-one"><i></i><span>家人平安，万事顺意</span></div>
+            <div class="wish-chip chip-two"><i></i><span>2027，去见更大的世界</span></div>
+            <div class="wish-chip chip-three"><i></i><span>希望今年所有奔赴都有回响</span></div>
+          </div>
+        </div>
+
+      </section>
+
+      <!-- 朋友打开的新年愿望罐 -->
+      <section class="view invite-view" id="inviteView" hidden>
+        <div class="hero invite-hero">
+          <div class="hero-copy">
+            <p class="eyebrow"><i></i><span id="inviteEyebrow">A WISH JAR FOR 2027</span></p>
+            <div class="owner-line">
+              <span class="owner-avatar" id="ownerAvatar">岁</span>
+              <span><strong id="ownerName">朋友</strong> 做了一只新年愿望罐</span>
+            </div>
+            <h1 id="inviteTitle">来我的新年愿望罐，<br />投一句祝福吧。</h1>
+            <p class="hero-lead" id="inviteLead">把想说的话留在罐子里，等新年的钟声响起，我们再一起打开。</p>
+
+            <div class="reveal-state" id="revealState">
+              <span class="reveal-dot"></span>
+              <div>
+                <small id="revealStateLabel">封存中 · 到点一起拆开</small>
+                <strong id="countdown">距离拆开还有 00 天 00:00:00</strong>
+              </div>
+            </div>
+
+            <div class="invite-actions">
+              <button class="btn btn-gold" id="writeWishBtn" type="button">
+                <span>往罐子里投一句祝福</span>
+                <i aria-hidden="true">→</i>
+              </button>
+              <span class="own-wish-note" id="ownWishNote" hidden>你已经投过祝福，正在罐子里发光</span>
+            </div>
+
+            <div class="jar-counter">
+              <div class="counter-avatar-stack" aria-hidden="true"><i>暖</i><i>安</i><i>喜</i><i>愿</i></div>
+              <p>已经有 <strong id="jarMessageCount">0</strong> 位朋友，往罐子里投了祝福</p>
+            </div>
+          </div>
+
+          <div class="jar-stage invite-stage">
+            <div class="stage-firework firework-a" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+            <div class="stage-firework firework-b" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+            <div class="jar-art jar-art--live" id="inviteJarArt"></div>
+            <div class="jar-live-badge"><span class="live-dot"></span><span id="jarLiveStatus">正在收集祝福</span></div>
+          </div>
+        </div>
+
+        <section class="messages-section section-shell" id="messagesSection">
+          <div class="messages-heading">
+            <div>
+              <p class="eyebrow"><i></i>WISHES IN THE JAR</p>
+              <h2 id="messagesTitle">罐子里的祝福</h2>
+            </div>
+            <p id="messagesHint">时间到了以后，所有祝福签会在这里出现。</p>
+          </div>
+          <div class="sealed-vault" id="sealedVault">
+            <div class="vault-lock" aria-hidden="true">
+              <svg viewBox="0 0 80 80"><circle cx="40" cy="40" r="34" /><rect x="25" y="35" width="30" height="24" rx="6" /><path d="M31 35v-7a9 9 0 0 1 18 0v7M40 44v7" /></svg>
+            </div>
+            <h3>祝福还在封存中</h3>
+            <p>等倒计时归零，或者由发起人提前打开，这里就会变成一只装满祝福的罐子。</p>
+            <div class="vault-timer" id="vaultTimer">距离拆开还有 00 天 00:00:00</div>
+          </div>
+          <div class="message-cards" id="messageCards" hidden></div>
+        </section>
+      </section>
+
+      <!-- 发起人管理 -->
+      <section class="view admin-view" id="adminView" hidden>
+        <div class="admin-wrap section-shell">
+          <div class="admin-main">
+            <p class="eyebrow"><i></i>YOUR WISH JAR</p>
+            <h1>你的新年愿望罐<br />已经准备好了。</h1>
+            <p class="admin-lead">把链接或海报发给朋友。到点前，只显示祝福数量和倒计时。</p>
+
+            <div class="admin-status-card">
+              <div>
+                <small>当前状态</small>
+                <strong id="adminStatusTitle">正在收集祝福</strong>
+                <span id="adminStatusDetail">已收到 0 条祝福</span>
+              </div>
+              <span class="status-pill" id="adminStatusPill">封存中</span>
+            </div>
+
+            <div class="admin-field">
+              <label for="inviteLinkInput">邀请链接</label>
+              <div class="link-box">
+                <input id="inviteLinkInput" type="text" readonly />
+                <button type="button" id="copyInviteBtn">复制链接</button>
+              </div>
+            </div>
+
+            <div class="admin-actions">
+              <button class="btn btn-gold" id="adminOpenNowBtn" type="button">
+                <span>现在就打开罐子</span>
+                <i aria-hidden="true">✦</i>
+              </button>
+              <button class="btn btn-outline" id="adminPreviewBtn" type="button">打开朋友视角</button>
+              <button class="btn btn-danger" id="deleteJarBtn" type="button">删除这只罐子</button>
+            </div>
+
+            <div class="admin-meta">
+              <p><span>开启方式</span><strong id="adminRevealMode">定时开启</strong></p>
+              <p><span>开启时间</span><strong id="adminRevealTime">--</strong></p>
+              <p><span>管理凭证</span><strong>已保存在本机，请勿公开管理链接</strong></p>
+            </div>
+          </div>
+
+          <div class="poster-card">
+            <div class="poster-card__top">
+              <div><small>邀请海报</small><strong>发给朋友，请他们投一句祝福</strong></div>
+              <button type="button" id="posterDownloadTop">下载</button>
+            </div>
+            <canvas id="posterPreview" width="720" height="1280" aria-label="新年愿望罐邀请海报"></canvas>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- 创建新年愿望罐 -->
+    <dialog class="modal create-modal" id="createDialog" aria-labelledby="createTitle">
+      <button class="modal-close" type="button" data-close-dialog aria-label="关闭">×</button>
+      <div class="create-modal__aside">
+        <p class="eyebrow"><i></i>MAKE A WISH JAR</p>
+        <h2 id="createTitle">做一只<br />新年愿望罐。</h2>
+        <p>填好开启方式，就会得到一条只属于你的邀请链接和一张带二维码的海报。</p>
+        <div class="aside-jar" id="asideJarArt" aria-hidden="true"></div>
+      </div>
+      <form class="create-form" id="createForm">
+        <div class="form-row">
+          <label for="creatorInput">怎么称呼你</label>
+          <input id="creatorInput" name="creator" type="text" maxlength="16" placeholder="比如：小满" required />
+        </div>
+        <div class="form-row">
+          <label for="jarTitleInput">新年愿望罐标题</label>
+          <input id="jarTitleInput" name="title" type="text" maxlength="30" placeholder="比如：来我的新年愿望罐，投一句祝福吧" />
+        </div>
+        <fieldset class="reveal-field">
+          <legend>什么时候可以拆开？</legend>
+          <label class="reveal-option">
+            <input type="radio" name="revealMode" value="scheduled" checked />
+            <span class="radio-dot"></span>
+            <span><strong>到指定时间一起拆开</strong><small>开启前只能看到倒计时和祝福数量</small></span>
+          </label>
+          <label class="reveal-option">
+            <input type="radio" name="revealMode" value="immediate" />
+            <span class="radio-dot"></span>
+            <span><strong>现在就公开</strong><small>朋友投下祝福后就能立即看到全部内容</small></span>
+          </label>
+        </fieldset>
+        <div class="form-row scheduled-time-row" id="scheduledTimeRow">
+          <label for="revealAtInput">拆开时间</label>
+          <input id="revealAtInput" name="revealAt" type="datetime-local" />
+          <small>按你设备所在的时区计算</small>
+        </div>
+        <button class="btn btn-gold btn-wide" type="submit" id="createSubmitBtn">
+          <span>封好罐子，生成邀请链接</span>
+          <i aria-hidden="true">→</i>
+        </button>
+        <p class="form-note"><span>✦</span> 不设到期时间，除非由你手动删除。</p>
+      </form>
+    </dialog>
+
+    <!-- 投递祝福 -->
+    <dialog class="modal message-modal" id="messageDialog" aria-labelledby="messageTitle">
+      <button class="modal-close" type="button" data-close-dialog aria-label="关闭">×</button>
+      <div class="message-modal__head">
+        <span class="small-note-icon" aria-hidden="true">愿</span>
+        <p class="eyebrow"><i></i>LEAVE A WISH</p>
+        <h2 id="messageTitle">写一张祝福签，<br />投进新年愿望罐。</h2>
+        <p>你的祝福会先被折好封存，等到拆开的那一刻才会被看见。</p>
+      </div>
+      <form class="message-form" id="messageForm">
+        <div class="form-row">
+          <label for="wishNameInput">朋友，怎么称呼你？</label>
+          <input id="wishNameInput" name="name" type="text" maxlength="20" placeholder="写下你的昵称" required />
+        </div>
+        <div class="form-row">
+          <div class="label-line"><label for="wishTextInput">想写下的祝福</label><span>不限字数，认真写就好</span></div>
+          <textarea id="wishTextInput" name="text" rows="6" maxlength="2000" placeholder="新的一年，愿你……" required></textarea>
+          <p class="field-error" id="wishError" role="alert"></p>
+        </div>
+        <fieldset class="paper-field">
+          <legend>选一张喜欢的祝福签</legend>
+          <div class="paper-options">
+            <label><input type="radio" name="color" value="red" checked /><span class="paper-dot paper-dot--red"></span><b>朱砂红</b></label>
+            <label><input type="radio" name="color" value="gold" /><span class="paper-dot paper-dot--gold"></span><b>流沙金</b></label>
+            <label><input type="radio" name="color" value="mint" /><span class="paper-dot paper-dot--mint"></span><b>松石绿</b></label>
+            <label><input type="radio" name="color" value="blue" /><span class="paper-dot paper-dot--blue"></span><b>星河蓝</b></label>
+          </div>
+        </fieldset>
+        <button class="btn btn-gold btn-wide" type="submit" id="wishSubmitBtn">
+          <span>折好祝福，投进罐子</span>
+          <i aria-hidden="true">✦</i>
+        </button>
+        <p class="form-note"><span>✦</span> 每位朋友只能投一条祝福，不需要登录微信。</p>
+      </form>
+    </dialog>
+
+    <!-- 海报 -->
+    <dialog class="modal poster-modal" id="posterDialog" aria-labelledby="posterTitle">
+      <button class="modal-close modal-close--dark" type="button" data-close-dialog aria-label="关闭">×</button>
+      <div class="poster-preview-wrap">
+        <canvas id="posterCanvas" width="720" height="1280" aria-label="新年愿望罐邀请海报"></canvas>
+      </div>
+      <div class="poster-copy">
+        <p class="eyebrow"><i></i>INVITATION POSTER</p>
+        <h2 id="posterTitle">把邀请海报<br />发给朋友。</h2>
+        <p>保存这张图片，发到微信群或朋友圈。朋友长按识别二维码，就能打开你的新年愿望罐。</p>
+        <button class="btn btn-gold btn-wide" id="downloadPosterBtn" type="button"><span>保存邀请海报</span><i aria-hidden="true">↓</i></button>
+        <button class="btn btn-outline btn-wide" id="posterCopyBtn" type="button"><span>复制邀请链接</span><i aria-hidden="true">⧉</i></button>
+      </div>
+    </dialog>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"><i>✦</i><span id="toastText"></span></div>
+    <noscript><div class="noscript">请启用 JavaScript 后使用新年愿望罐。</div></noscript>
+    <script src="/config.js"></script>
+    <script type="module" src="/app.js"></script>
+  </body>
+</html>

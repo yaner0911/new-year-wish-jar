@@ -1,0 +1,11 @@
+name = "wish-jar-api"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+
+[vars]
+GITHUB_REPO = "yaner0911/new-year-wish-jar-data"
+GITHUB_BRANCH = "main"
+ALLOWED_ORIGIN = "*"
+
+# 在 Cloudflare 后台或命令行设置，不要写进这个文件：
+# npx wrangler secret put GITHUB_TOKEN
