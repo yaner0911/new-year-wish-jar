@@ -588,6 +588,11 @@ body {
   }
   .landing-hero .text-btn {
     color: #552636;
+    padding: 9px 13px;
+    border: 1px solid rgba(85, 38, 54, .17);
+    border-radius: 99px;
+    background: rgba(255, 241, 214, .93);
+    box-shadow: 0 8px 20px rgba(56, 22, 34, .22);
     font-weight: 600;
   }
   .create-modal__aside > p:not(.eyebrow),
