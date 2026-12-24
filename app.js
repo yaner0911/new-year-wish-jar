@@ -1174,6 +1174,229 @@ $("#demoJarBtn").addEventListener("click", () => {
 
 window.addEventListener("popstate", route);
 
+/* ---------- 原创八音盒新年旋律：浏览器内实时合成，无外部音频文件 ---------- */
+let musicContext = null;
+let musicMaster = null;
+let musicNoiseBuffer = null;
+let musicPlaying = false;
+let musicTimer = null;
+let musicStep = 0;
+let musicNextTime = 0;
+const musicStepDuration = 60 / 76 / 2;
+const musicChords = [
+  [53, 57, 60, 64],
+  [52, 55, 60, 64],
+  [50, 53, 57, 60],
+  [46, 50, 53, 57],
+  [53, 57, 60, 64],
+  [48, 52, 55, 59],
+  [46, 50, 53, 57],
+  [48, 52, 55, 58],
+];
+const musicMelody = new Array(64).fill(null);
+Object.assign(musicMelody, {
+  0: 72, 2: 69, 4: 72, 6: 76,
+  8: 74, 10: 72, 12: 67,
+  16: 65, 18: 69, 20: 72, 22: 74,
+  24: 76, 26: 74, 28: 72,
+  32: 72, 34: 69, 36: 72, 38: 77,
+  40: 76, 42: 74, 44: 71, 46: 67,
+  48: 69, 50: 72, 52: 74, 54: 77,
+  56: 76, 58: 74, 60: 72,
+});
+
+function midiFrequency(note) {
+  return 440 * 2 ** ((note - 69) / 12);
+}
+
+function prepareMusic() {
+  if (musicContext) return;
+  const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+  musicContext = new AudioContextClass();
+  musicMaster = musicContext.createGain();
+  musicMaster.gain.value = 0.0001;
+  const compressor = musicContext.createDynamicsCompressor();
+  compressor.threshold.value = -18;
+  compressor.knee.value = 20;
+  compressor.ratio.value = 4;
+  musicMaster.connect(compressor).connect(musicContext.destination);
+
+  musicNoiseBuffer = musicContext.createBuffer(1, musicContext.sampleRate, musicContext.sampleRate);
+  const noise = musicNoiseBuffer.getChannelData(0);
+  for (let i = 0; i < noise.length; i += 1) noise[i] = Math.random() * 2 - 1;
+}
+
+function scheduleMusicVoice(note, start, duration, type, volume, attack = 0.012) {
+  const oscillator = musicContext.createOscillator();
+  const gain = musicContext.createGain();
+  oscillator.type = type;
+  oscillator.frequency.value = midiFrequency(note);
+  gain.gain.setValueAtTime(0.0001, start);
+  gain.gain.exponentialRampToValueAtTime(Math.max(0.0002, volume), start + attack);
+  gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
+  oscillator.connect(gain).connect(musicMaster);
+  oscillator.start(start);
+  oscillator.stop(start + duration + 0.05);
+}
+
+function scheduleSleighTick(start, volume = 0.014) {
+  const source = musicContext.createBufferSource();
+  const highpass = musicContext.createBiquadFilter();
+  const gain = musicContext.createGain();
+  source.buffer = musicNoiseBuffer;
+  highpass.type = "highpass";
+  highpass.frequency.value = 5200;
+  gain.gain.setValueAtTime(volume, start);
+  gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.075);
+  source.connect(highpass).connect(gain).connect(musicMaster);
+  source.start(start);
+  source.stop(start + 0.09);
+}
+
+function scheduleMusicStep(step, time) {
+  const beatInBar = step % 8;
+  const bar = Math.floor(step / 8);
+  const chord = musicChords[bar];
+
+  if (beatInBar === 0) {
+    chord.forEach((note, index) => {
+      scheduleMusicVoice(note, time + index * 0.018, musicStepDuration * 8.2, "triangle", 0.021, 0.32);
+    });
+    scheduleMusicVoice(chord[0] - 12, time, musicStepDuration * 3.4, "sine", 0.052, 0.04);
+    scheduleMusicVoice(chord[0] - 12, time + musicStepDuration * 4, musicStepDuration * 3.4, "sine", 0.04, 0.04);
+  }
+
+  if (beatInBar % 2 === 0) {
+    const arpNote = chord[(beatInBar / 2) % chord.length] + 12;
+    scheduleMusicVoice(arpNote, time + 0.012, 0.72, "triangle", 0.017, 0.018);
+  }
+
+  const melodyNote = musicMelody[step];
+  if (melodyNote) {
+    scheduleMusicVoice(melodyNote, time, 1.55, "sine", 0.083, 0.012);
+    scheduleMusicVoice(melodyNote + 12, time, 0.72, "sine", 0.018, 0.008);
+  }
+
+  if (beatInBar === 2 || beatInBar === 6) scheduleSleighTick(time, beatInBar === 2 ? 0.012 : 0.008);
+}
+
+function runMusicScheduler() {
+  if (!musicPlaying || !musicContext) return;
+  if (musicNextTime < musicContext.currentTime - 0.25) musicNextTime = musicContext.currentTime + 0.06;
+  while (musicNextTime < musicContext.currentTime + 0.24) {
+    scheduleMusicStep(musicStep, musicNextTime);
+    musicNextTime += musicStepDuration;
+    musicStep = (musicStep + 1) % 64;
+  }
+}
+
+function updateMusicButton() {
+  const button = $("#musicToggle");
+  button.classList.toggle("is-playing", musicPlaying);
+  button.setAttribute("aria-pressed", String(musicPlaying));
+  button.setAttribute("aria-label", musicPlaying ? "关闭背景音乐" : "播放背景音乐");
+  $(".music-toggle__label", button).textContent = musicPlaying ? "播放中" : "音乐";
+}
+
+async function startMusic(announce = true) {
+  prepareMusic();
+  try {
+    if (musicContext.state === "suspended") await musicContext.resume();
+  } catch {
+    return false;
+  }
+  if (musicContext.state !== "running") return false;
+  if (musicPlaying) return true;
+  musicPlaying = true;
+  const nowTime = musicContext.currentTime;
+  musicMaster.gain.cancelScheduledValues(nowTime);
+  musicStep = 0;
+  musicNextTime = nowTime + 0.08;
+  musicMaster.gain.setValueAtTime(Math.max(0.0001, musicMaster.gain.value), nowTime);
+  musicMaster.gain.exponentialRampToValueAtTime(0.48, nowTime + 0.45);
+  runMusicScheduler();
+  clearInterval(musicTimer);
+  musicTimer = setInterval(runMusicScheduler, 80);
+  if (announce) showToast("八音盒新年旋律已经开始播放");
+  updateMusicButton();
+  return true;
+}
+
+function stopMusic(announce = true) {
+  if (!musicPlaying || !musicContext) return;
+  musicPlaying = false;
+  const nowTime = musicContext.currentTime;
+  musicMaster.gain.cancelScheduledValues(nowTime);
+  musicMaster.gain.setValueAtTime(Math.max(0.0001, musicMaster.gain.value), nowTime);
+  musicMaster.gain.exponentialRampToValueAtTime(0.0001, nowTime + 0.28);
+  clearInterval(musicTimer);
+  musicTimer = null;
+  if (announce) showToast("背景音乐已关闭");
+  updateMusicButton();
+}
+
+async function toggleMusic() {
+  if (musicPlaying) {
+    stopMusic(true);
+    return;
+  }
+  const started = await startMusic(true);
+  if (!started) showToast("当前浏览器要求先轻点页面，再播放音乐");
+}
+
+$("#musicToggle")?.addEventListener("click", toggleMusic);
+
+async function tryAutoStartMusic() {
+  if (musicPlaying) return;
+  await startMusic(false);
+}
+
+function startMusicFromGesture(event) {
+  if (event.target?.closest?.("#musicToggle")) return;
+  tryAutoStartMusic();
+}
+
+document.addEventListener("touchstart", startMusicFromGesture, { capture: true, passive: true });
+document.addEventListener("pointerdown", startMusicFromGesture, { capture: true });
+document.addEventListener("WeixinJSBridgeReady", () => {
+  if (window.WeixinJSBridge?.invoke) {
+    window.WeixinJSBridge.invoke("getNetworkType", {}, () => tryAutoStartMusic());
+  } else {
+    tryAutoStartMusic();
+  }
+});
+
+window.addEventListener("load", () => {
+  window.setTimeout(() => {
+    if (window.WeixinJSBridge?.invoke) {
+      window.WeixinJSBridge.invoke("getNetworkType", {}, () => tryAutoStartMusic());
+    } else {
+      tryAutoStartMusic();
+    }
+  }, 260);
+}, { once: true });
+
+document.addEventListener("visibilitychange", async () => {
+  if (!musicContext || !musicPlaying) return;
+  if (document.hidden) {
+    clearInterval(musicTimer);
+    musicTimer = null;
+    if (musicContext.state === "running") await musicContext.suspend();
+    return;
+  }
+  if (musicContext.state === "suspended") {
+    try {
+      await musicContext.resume();
+      musicNextTime = musicContext.currentTime + 0.08;
+      runMusicScheduler();
+      musicTimer = setInterval(runMusicScheduler, 80);
+    } catch {
+      musicPlaying = false;
+      updateMusicButton();
+    }
+  }
+});
+
 /* ---------- 雪与少量金星粒子 ---------- */
 const snowCanvas = $("#snowCanvas");
 const snowCtx = snowCanvas.getContext("2d");

@@ -97,6 +97,33 @@ main, .site-footer { position: relative; z-index: 2; }
 .header-nav { display: flex; align-items: center; gap: 35px; margin-left: 85px; color: rgba(255, 244, 221, 0.58); font-size: 12px; letter-spacing: 0.1em; }
 .header-nav a, .header-nav button { padding: 10px 0; color: inherit; background: transparent; transition: color 0.25s ease; }
 .header-nav a:hover, .header-nav button:hover { color: var(--gold-light); }
+.header-nav .music-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 0 12px 0 10px;
+  border: 1px solid rgba(255, 222, 166, .36);
+  border-radius: 99px;
+  color: #ffe0a2;
+  background: rgba(74, 29, 43, .5);
+  font-family: var(--serif);
+  font-size: 10px;
+  letter-spacing: .08em;
+}
+.header-nav .music-toggle:hover,
+.header-nav .music-toggle.is-playing {
+  border-color: rgba(255, 214, 142, .72);
+  color: #fff1cf;
+  background: rgba(112, 45, 53, .72);
+}
+.music-bars { display: inline-flex; align-items: center; justify-content: center; gap: 2px; width: 15px; height: 15px; }
+.music-bars i { display: block; width: 2px; height: 4px; border-radius: 2px; background: currentColor; transform-origin: center; }
+.music-toggle.is-playing .music-bars i { animation: musicBars .72s ease-in-out infinite alternate; }
+.music-toggle.is-playing .music-bars i:nth-child(2) { animation-delay: -.42s; }
+.music-toggle.is-playing .music-bars i:nth-child(3) { animation-delay: -.16s; }
+.music-toggle.is-playing .music-bars i:nth-child(4) { animation-delay: -.56s; }
+@keyframes musicBars { from { height: 4px; } to { height: 14px; } }
 .header-year { padding: 8px 13px; border: 1px solid var(--line); border-radius: 99px; color: rgba(255, 244, 221, 0.5); font-family: var(--serif); font-size: 10px; letter-spacing: 0.12em; }
 
 .hero {
@@ -410,6 +437,9 @@ main, .site-footer { position: relative; z-index: 2; }
   .invite-hero .jar-counter { position: relative; z-index: 4; order: 8; align-self: center; justify-content: center; margin-top: 24px; }
   .invite-hero .jar-live-badge { display: none; }
   .message-modal[open] { overflow-y: auto; overscroll-behavior: contain; }
+  .header-nav { gap: 7px; }
+  .header-nav .music-toggle { width: 35px; min-height: 35px; padding: 0; justify-content: center; }
+  .music-toggle__label { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
@@ -559,6 +589,7 @@ body {
 @media (max-width: 640px) {
   .landing-hero,
   .invite-hero {
+    height: 100vh;
     height: 100svh;
     min-height: 0;
     padding-bottom: 0;
