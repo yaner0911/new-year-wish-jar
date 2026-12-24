@@ -230,15 +230,33 @@ class ApiError extends Error {
 async function cloudRequest(path, options = {}) {
   const headers = { "Content-Type": "application/json", "X-Guest-Token": getGuestToken(), ...(options.headers || {}) };
   if (options.adminKey) headers["X-Admin-Key"] = options.adminKey;
-  let response;
-  try {
-    response = await fetch(`${API_BASE}${path}`, {
+  const requestInit = {
       method: options.method || "GET",
       headers,
       body: options.body ? JSON.stringify(options.body) : undefined,
-    });
+  };
+  const requestOnce = async () => {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 18000);
+    try {
+      return await fetch(`${API_BASE}${path}`, { ...requestInit, signal: controller.signal });
+    } finally {
+      clearTimeout(timeout);
+    }
+  };
+  let response;
+  try {
+    response = await requestOnce();
   } catch {
-    throw new ApiError(0, "云端暂时连接不上，请稍后再试。");
+    if (requestInit.method === "GET") {
+      try {
+        response = await requestOnce();
+      } catch {
+        throw new ApiError(0, "云端连接超时，请点“重新连接”再试一次。");
+      }
+    } else {
+      throw new ApiError(0, "云端暂时连接不上，请稍后再试。");
+    }
   }
   const data = await response.json().catch(() => ({}));
   if (!response.ok) throw new ApiError(response.status, data.error || "请求没有成功，请稍后再试。");
@@ -473,9 +491,12 @@ async function route() {
 
 async function openInvite(id) {
   showView("invite");
+  $("#revealState").hidden = true;
   $("#inviteTitle").textContent = "正在打开新年愿望罐…";
-  $("#inviteLead").textContent = "稍等一下，祝福正在路上。";
+  $("#inviteLead").textContent = "正在连接云端，请稍等一下。";
   $("#writeWishBtn").disabled = true;
+  $("#writeWishBtn span").textContent = "正在连接云端…";
+  $("#writeWishBtn").dataset.retry = id;
   try {
     currentJar = await api.getJar(id);
     wasRevealed = currentJar.revealed;
@@ -483,9 +504,15 @@ async function openInvite(id) {
     document.title = `${currentJar.creator} 的新年愿望罐`;
     document.body.dataset.route = "invite";
   } catch (error) {
-    showView("landing");
-    history.replaceState({}, "", location.pathname);
-    showToast(error.message || "没有找到这只新年愿望罐");
+    currentJar = null;
+    $("#inviteTitle").textContent = "刚才没连上，再试一次吧。";
+    $("#inviteLead").textContent = error.message || "云端刚才响应超时了。";
+    $("#revealState").hidden = true;
+    $("#writeWishBtn").disabled = false;
+    $("#writeWishBtn span").textContent = "重新连接";
+    $("#ownWishNote").hidden = true;
+    $("#inviteJarArt").replaceChildren();
+    showToast("云端暂时响应超时，可以点“重新连接”");
   }
 }
 
@@ -496,6 +523,8 @@ function inviteUrl(id) {
 function renderInvite(options = {}) {
   const jar = currentJar;
   if (!jar) return;
+  $("#revealState").hidden = false;
+  delete $("#writeWishBtn").dataset.retry;
   $("#ownerName").textContent = jar.creator;
   $("#ownerAvatar").textContent = jar.creator.slice(0, 1);
   $("#inviteTitle").innerHTML = "";
@@ -705,7 +734,12 @@ const wishTextInput = $("#wishTextInput");
 const wishError = $("#wishError");
 
 $("#writeWishBtn").addEventListener("click", () => {
-  if (!currentJar || currentJar.hasSubmitted) return;
+  if (!currentJar) {
+    const retryId = $("#writeWishBtn").dataset.retry || parseRoute().id;
+    if (retryId) openInvite(retryId);
+    return;
+  }
+  if (currentJar.hasSubmitted) return;
   messageDialog.showModal();
   syncModalState();
   setTimeout(() => $("#wishNameInput").focus(), 100);
